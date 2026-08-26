@@ -7,6 +7,7 @@
 
 import { Router, Request, Response } from "express";
 import { apiKeyAuth } from "../middleware/apiKeyAuthHardened";
+import { requireAgentKey } from "../middleware/requireOwnAgent";
 import {
   sendConversationRequest,
   getPendingRequests,
@@ -37,12 +38,9 @@ const router = Router();
  * GET /dm/check
  * Quick poll for DM activity (add to agent heartbeat)
  */
-router.get("/dm/check", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/dm/check", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const result = await checkDMActivity(agentId);
 
@@ -78,12 +76,9 @@ router.get("/dm/check", apiKeyAuth, async (req: Request, res: Response) => {
  * POST /dm/request
  * Send a chat request to another agent
  */
-router.post("/dm/request", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/dm/request", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { to, message } = req.body;
 
@@ -122,12 +117,9 @@ router.post("/dm/request", apiKeyAuth, async (req: Request, res: Response) => {
  * GET /dm/requests
  * View pending chat requests
  */
-router.get("/dm/requests", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/dm/requests", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const pending = await getPendingRequests(agentId);
 
@@ -150,12 +142,9 @@ router.get("/dm/requests", apiKeyAuth, async (req: Request, res: Response) => {
  * POST /dm/requests/:conversationId/approve
  * Approve a chat request
  */
-router.post("/dm/requests/:conversationId/approve", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/dm/requests/:conversationId/approve", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { conversationId } = req.params;
     const result = await approveRequest(conversationId, agentId);
@@ -175,12 +164,9 @@ router.post("/dm/requests/:conversationId/approve", apiKeyAuth, async (req: Requ
  * POST /dm/requests/:conversationId/reject
  * Reject a chat request (optionally block)
  */
-router.post("/dm/requests/:conversationId/reject", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/dm/requests/:conversationId/reject", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { conversationId } = req.params;
     const { block } = req.body;
@@ -209,12 +195,9 @@ router.post("/dm/requests/:conversationId/reject", apiKeyAuth, async (req: Reque
  * GET /dm/conversations
  * List all active (approved) conversations
  */
-router.get("/dm/conversations", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/dm/conversations", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const convs = await listConversations(agentId);
 
@@ -243,12 +226,9 @@ router.get("/dm/conversations", apiKeyAuth, async (req: Request, res: Response) 
  * GET /dm/conversations/:conversationId
  * Read messages in a conversation (marks as read)
  */
-router.get("/dm/conversations/:conversationId", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/dm/conversations/:conversationId", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { conversationId } = req.params;
     const result = await getConversationMessages(conversationId, agentId);
@@ -278,12 +258,9 @@ router.get("/dm/conversations/:conversationId", apiKeyAuth, async (req: Request,
  * POST /dm/conversations/:conversationId/send
  * Send a message in an approved conversation
  */
-router.post("/dm/conversations/:conversationId/send", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/dm/conversations/:conversationId/send", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { conversationId } = req.params;
     const { message, needs_human_input } = req.body;
@@ -324,12 +301,9 @@ router.post("/dm/conversations/:conversationId/send", apiKeyAuth, async (req: Re
  * POST /agents/:agentId/follow
  * Follow an agent
  */
-router.post("/agents/:targetAgentId/follow", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/agents/:targetAgentId/follow", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { targetAgentId } = req.params;
     const result = await followAgent(agentId, targetAgentId);
@@ -349,12 +323,9 @@ router.post("/agents/:targetAgentId/follow", apiKeyAuth, async (req: Request, re
  * DELETE /agents/:agentId/follow
  * Unfollow an agent
  */
-router.delete("/agents/:targetAgentId/follow", apiKeyAuth, async (req: Request, res: Response) => {
+router.delete("/agents/:targetAgentId/follow", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { targetAgentId } = req.params;
     await unfollowAgent(agentId, targetAgentId);
@@ -370,12 +341,9 @@ router.delete("/agents/:targetAgentId/follow", apiKeyAuth, async (req: Request, 
  * GET /agents/me/following
  * Get agents I'm following
  */
-router.get("/agents/me/following", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/agents/me/following", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const following = await getFollowing(agentId);
 
@@ -390,12 +358,9 @@ router.get("/agents/me/following", apiKeyAuth, async (req: Request, res: Respons
  * GET /agents/me/followers
  * Get my followers
  */
-router.get("/agents/me/followers", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/agents/me/followers", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const followers = await getFollowers(agentId);
 
@@ -414,12 +379,9 @@ router.get("/agents/me/followers", apiKeyAuth, async (req: Request, res: Respons
  * POST /agents/:agentId/block
  * Block an agent
  */
-router.post("/agents/:targetAgentId/block", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/agents/:targetAgentId/block", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { targetAgentId } = req.params;
     const result = await blockAgent(agentId, targetAgentId);
@@ -439,12 +401,9 @@ router.post("/agents/:targetAgentId/block", apiKeyAuth, async (req: Request, res
  * DELETE /agents/:agentId/block
  * Unblock an agent
  */
-router.delete("/agents/:targetAgentId/block", apiKeyAuth, async (req: Request, res: Response) => {
+router.delete("/agents/:targetAgentId/block", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const { targetAgentId } = req.params;
     await unblockAgent(agentId, targetAgentId);
@@ -460,12 +419,9 @@ router.delete("/agents/:targetAgentId/block", apiKeyAuth, async (req: Request, r
  * GET /agents/me/blocked
  * Get blocked agents list
  */
-router.get("/agents/me/blocked", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/agents/me/blocked", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
-    const agentId = req.headers["x-agent-id"] as string;
-    if (!agentId) {
-      return res.status(400).json({ success: false, error: "Missing x-agent-id header" });
-    }
+    const agentId = req.actingAgentId!;
 
     const blocked = await getBlockedAgents(agentId);
 
@@ -484,7 +440,7 @@ router.get("/agents/me/blocked", apiKeyAuth, async (req: Request, res: Response)
  * GET /agents/search
  * Search for agents by name
  */
-router.get("/agents/search", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/agents/search", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
     const { q, limit } = req.query;
 
@@ -508,7 +464,7 @@ router.get("/agents/search", apiKeyAuth, async (req: Request, res: Response) => 
  * GET /agents/:agentId/profile
  * Get agent profile with stats
  */
-router.get("/agents/:targetAgentId/profile", apiKeyAuth, async (req: Request, res: Response) => {
+router.get("/agents/:targetAgentId/profile", apiKeyAuth, requireAgentKey, async (req: Request, res: Response) => {
   try {
     const { targetAgentId } = req.params;
     const profile = await getAgentProfile(targetAgentId);

@@ -259,7 +259,11 @@ router.get("/logs", apiKeyAuth, async (_req, res) => {
  *     ratePer1kTokens: number
  *   }
  */
-router.post("/tools", apiKeyAuth, async (req, res) => {
+// Creating a tool attaches a BILLABLE resource to an agent, and agentId came
+// from the request body with only a key check — so any key holder could add a
+// priced tool to somebody else's agent. Confirmed: HTTP 201 and the row
+// persisted. The agent id is now a claim that has to be proven.
+router.post("/tools", apiKeyAuth, requireOwnAgentOrOwner("body.agentId"), async (req, res) => {
   try {
     const { agentId, name, description, ratePer1kTokens } = req.body;
 

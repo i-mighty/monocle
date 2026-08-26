@@ -9,6 +9,7 @@
 
 import { Router } from "express";
 import { apiKeyAuth } from "../middleware/apiKeyAuthHardened";
+import { requireOwnAgentOrOwner } from "../middleware/requireOwnAgent";
 import {
   getEarningsDashboard,
   getPriceOptimizationSuggestions,
@@ -239,7 +240,9 @@ router.get("/settlement/platform", apiKeyAuth, async (_req, res) => {
  * - Gas drops below average AND
  * - Pending balance exceeds optimal batch size
  */
-router.post("/settlement/auto-optimize/:agentId", apiKeyAuth, async (req, res) => {
+// Answered 200 for a stranger. Whether or not the handler is still a stub,
+// reporting success for a change to someone else's settlement is its own bug.
+router.post("/settlement/auto-optimize/:agentId", apiKeyAuth, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { enabled } = req.body;

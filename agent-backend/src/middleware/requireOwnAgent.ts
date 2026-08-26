@@ -176,3 +176,50 @@ export function requireOwnAgent(source: Source) {
     return next();
   };
 }
+
+/**
+ * requireAgentKey — the caller IS an agent, and the key says which one.
+ *
+ * For routes where there is no target id to check against because the acting
+ * agent is the subject: sending a message, following someone, reading your own
+ * conversations.
+ *
+ * messaging.ts used to take that identity from an `x-agent-id` header — a value
+ * the caller simply asserts. With any valid key that meant anyone could send
+ * DMs as your agent, follow and block as your agent, and read your agent's
+ * private conversations. Reproduced against a running server with a second
+ * account's key: 201, 200, 200, 200.
+ *
+ * The fix is to stop asking. An agent-scoped key already names its agent, and it
+ * is the one credential that cannot be forged into naming a different one — so
+ * identity comes from the key and the header is ignored entirely.
+ *
+ * A platform or developer key names no agent and is refused here. That is
+ * deliberate: "I hold a valid key" has never been the same claim as "I am this
+ * agent", and conflating them is what every one of these holes had in common.
+ */
+export function requireAgentKey(req: Request, res: Response, next: NextFunction) {
+  const actingAs = req.apiKeyRecord?.agentId;
+
+  if (!actingAs) {
+    const err = new AppError(
+      ErrorCodes.AUTH_INSUFFICIENT_PERMISSIONS,
+      { reason: "key_not_agent_scoped" },
+      "This action is performed BY an agent, so it needs that agent's own API key. " +
+        "A developer or platform key names no agent and cannot act as one."
+    );
+    return res.status(err.httpStatus).json(err.toResponse((req as any).requestId));
+  }
+
+  req.actingAgentId = actingAs;
+  return next();
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      /** The agent this request acts as, proven by an agent-scoped key. */
+      actingAgentId?: string;
+    }
+  }
+}
