@@ -13,7 +13,9 @@
  */
 
 import { Router } from "express";
-import { apiKeyAuth } from "../middleware/apiKeyAuthHardened";
+import { apiKeyAuth, apiKeyAuthOptional } from "../middleware/apiKeyAuthHardened";
+import { gateSensitiveActionByEmail } from "../middleware/requireVerifiedEmail";
+import { requireOwnAgentOrOwner } from "../middleware/requireOwnAgent";
 import {
   authorizeSpend,
   getBudgetStatus,
@@ -214,7 +216,7 @@ router.post("/forecast", apiKeyAuth, async (req, res) => {
  *     allowedCallees?: string[] | null
  *   }
  */
-router.put("/limits/:agentId", apiKeyAuth, async (req, res) => {
+router.put("/limits/:agentId", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { maxCostPerCall, dailySpendCap, allowedCallees } = req.body;
@@ -276,7 +278,7 @@ router.put("/limits/:agentId", apiKeyAuth, async (req, res) => {
  * Request:
  *   { reason?: string }  // Optional audit reason
  */
-router.post("/pause/:agentId", apiKeyAuth, async (req, res) => {
+router.post("/pause/:agentId", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { reason } = req.body;
@@ -304,7 +306,7 @@ router.post("/pause/:agentId", apiKeyAuth, async (req, res) => {
  *
  * Resume spending for a paused agent.
  */
-router.post("/resume/:agentId", apiKeyAuth, async (req, res) => {
+router.post("/resume/:agentId", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
 

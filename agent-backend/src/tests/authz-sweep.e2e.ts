@@ -148,15 +148,26 @@ async function main() {
     console.log(`\n${c.b}Takeover by re-registration${c.r}`);
     // An agent with no owner recorded — what the documented SDK path produces.
     const ORPHAN = `orphan-${tag}`;
+    // A REAL Solana address: a malformed one is rejected by format validation
+    // long before authorization, which also produced a false pass once.
+    const { Keypair } = await import("@solana/web3.js");
+    const orphanWallet = Keypair.generate().publicKey.toBase58();
     await query(
       `insert into agents (id, name, public_key, default_rate_per_1k_tokens, balance_lamports, pending_lamports)
        values ($1, 'Orphan', $2, 1000, 0, 0)`,
-      [ORPHAN, `OrphanWallet${tag}`.slice(0, 44)]
+      [ORPHAN, orphanWallet]
     );
     const claim = await fetch(`${BASE}/v1/agents/register`, {
       method: "POST",
-      headers: { "content-type": "application/json", cookie: attacker.cookie },
-      body: JSON.stringify({ agentId: ORPHAN, publicKey: `OrphanWallet${tag}`.slice(0, 44) }),
+      // Cookie AND key: exactly what the dashboard proxy sends. An earlier
+      // version of this test sent the cookie alone, was refused by the API-key
+      // check before authorization was reached, and reported a false pass.
+      headers: {
+        "content-type": "application/json",
+        cookie: attacker.cookie,
+        "x-api-key": process.env.AGENTPAY_API_KEY ?? attacker.key,
+      },
+      body: JSON.stringify({ agentId: ORPHAN, publicKey: orphanWallet }),
     });
     const claimedBy = (await query(`select owner_user_id from agents where id = $1`, [ORPHAN])).rows[0]
       ?.owner_user_id;

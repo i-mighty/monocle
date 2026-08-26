@@ -18,7 +18,11 @@
  */
 
 import { Router, Request, Response } from "express";
-import { apiKeyAuth } from "../middleware/apiKeyAuth";
+import { apiKeyAuth, apiKeyAuthOptional } from "../middleware/apiKeyAuthHardened";
+import { gateSensitiveActionByEmail } from "../middleware/requireVerifiedEmail";
+import { requireOwnAgentOrOwner } from "../middleware/requireOwnAgent";
+import { demoOnly } from "../middleware/demoOnly";
+import { requireAdmin } from "../middleware/requireAdmin";
 import {
   getDWalletInfo,
   getAllDWalletSummary,
@@ -84,7 +88,7 @@ router.get("/:agentId", apiKeyAuth, async (req: Request, res: Response) => {
 });
 
 // ─── POST /wallet/:agentId/authorize — Authorize payment ───────────────────
-router.post("/:agentId/authorize", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/:agentId/authorize", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
     const { recipient, amount, toolName, memo } = req.body;
@@ -185,7 +189,7 @@ router.get("/:agentId/policy", apiKeyAuth, async (req: Request, res: Response) =
 });
 
 // ─── PUT /wallet/:agentId/policy — Update spending policy ──────────────────
-router.put("/:agentId/policy", apiKeyAuth, async (req: Request, res: Response) => {
+router.put("/:agentId/policy", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
     const { maxPerTransaction, dailyCap, allowedRecipients, isPaused } = req.body;
@@ -226,7 +230,7 @@ router.put("/:agentId/policy", apiKeyAuth, async (req: Request, res: Response) =
 });
 
 // ─── POST /wallet/:agentId/policy/pause — Emergency pause ──────────────────
-router.post("/:agentId/policy/pause", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/:agentId/policy/pause", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
     const { reason } = req.body ?? {};
@@ -242,7 +246,7 @@ router.post("/:agentId/policy/pause", apiKeyAuth, async (req: Request, res: Resp
 });
 
 // ─── POST /wallet/:agentId/policy/resume — Resume spending ─────────────────
-router.post("/:agentId/policy/resume", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/:agentId/policy/resume", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
 
@@ -375,7 +379,12 @@ router.get("/:agentId/audit", apiKeyAuth, async (req: Request, res: Response) =>
 });
 
 // ─── POST /wallet/:agentId/topup — Dev top-up ──────────────────────────────
-router.post("/:agentId/topup", apiKeyAuth, async (req: Request, res: Response) => {
+// demoOnly, because this MINTS balance out of nothing and that balance settles
+// on-chain to the agent's wallet. With only a key check it was free money for
+// any key holder — including, once owners can act for their own agents, the
+// owner themselves. Nothing in the dashboard calls it; the top-up the UI uses is
+// /v1/payments/topup, which the proxy already treats as a money path.
+router.post("/:agentId/topup", demoOnly, requireAdmin("owner"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
     const { lamports } = req.body;
@@ -410,7 +419,7 @@ router.post("/:agentId/topup", apiKeyAuth, async (req: Request, res: Response) =
 });
 
 // ─── POST /wallet/:agentId/settle — Settle pending ─────────────────────────
-router.post("/:agentId/settle", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/:agentId/settle", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req: Request, res: Response) => {
   try {
     const { agentId } = req.params;
     const { sendMicropayment } = await import("../services/solanaService");

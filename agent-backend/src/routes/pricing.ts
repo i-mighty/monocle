@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { apiKeyAuth } from "../middleware/apiKeyAuthHardened";
+import { apiKeyAuth, apiKeyAuthOptional } from "../middleware/apiKeyAuthHardened";
+import { gateSensitiveActionByEmail } from "../middleware/requireVerifiedEmail";
+import { requireOwnAgentOrOwner } from "../middleware/requireOwnAgent";
 import { 
   calculateCost, 
   PRICING_CONSTANTS, 
@@ -293,7 +295,7 @@ router.get("/leaderboard", async (req, res) => {
  *     allowedCallees?: string[]   // Allowlist of agent IDs this agent can call (null = all)
  *   }
  */
-router.put("/budget/:agentId", apiKeyAuth, async (req, res) => {
+router.put("/budget/:agentId", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { maxCostPerCall, dailySpendCap, isPaused, allowedCallees } = req.body;
@@ -350,7 +352,7 @@ router.put("/budget/:agentId", apiKeyAuth, async (req, res) => {
  *
  * Emergency kill switch - immediately pause all spending for an agent.
  */
-router.post("/budget/:agentId/pause", apiKeyAuth, async (req, res) => {
+router.post("/budget/:agentId/pause", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { updateAgentBudget } = await import("../services/pricingService");
@@ -375,7 +377,7 @@ router.post("/budget/:agentId/pause", apiKeyAuth, async (req, res) => {
  *
  * Resume spending for a paused agent.
  */
-router.post("/budget/:agentId/resume", apiKeyAuth, async (req, res) => {
+router.post("/budget/:agentId/resume", gateSensitiveActionByEmail, apiKeyAuthOptional, requireOwnAgentOrOwner("params.agentId"), async (req, res) => {
   try {
     const { agentId } = req.params;
     const { updateAgentBudget } = await import("../services/pricingService");

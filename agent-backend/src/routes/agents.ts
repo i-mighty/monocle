@@ -159,6 +159,58 @@ router.post("/register", gateSensitiveActionByEmail, apiKeyAuth, asyncHandler(as
     }
   }
 
+  // Who is registering? A session names a person directly; a `Mon_` developer
+  // key names the account it belongs to. Taking the key into account is what
+  // stops SDK registrations — the path the README documents — from producing
+  // agents with no owner at all, which is where every takeover started.
+  const registrant = req.user
+    ? { id: req.user.id, email: req.user.email ?? null }
+    : req.apiKeyRecord?.userId
+    ? {
+        id: req.apiKeyRecord.userId,
+        email:
+          (
+            await query(`select email from users where id = $1`, [req.apiKeyRecord.userId])
+          ).rows[0]?.email ?? null,
+      }
+    : null;
+
+  // Re-registering an id that already exists is only allowed for its owner.
+  //
+  // This upsert used to fill ownership in whenever it was empty, so anybody who
+  // knew the id of an unowned agent could register it and become its owner —
+  // then edit it legitimately, payout wallet included. Confirmed against a
+  // running server: HTTP 201, and owner_email became the stranger's. It also
+  // updated name and categories on conflict, so re-registering somebody else's
+  // agent id rewrote their listing even when ownership did not move.
+  //
+  // Registration now creates, or updates what you already own, and nothing else.
+  // An unowned agent stays unowned until an operator assigns it — silence is the
+  // right answer to "who does this belong to", not "whoever asked most recently".
+  const existing = await query(
+    `select owner_user_id, owner_email from agents where id = $1`,
+    [agentId]
+  );
+  if (existing.rows.length > 0) {
+    const owner = existing.rows[0];
+    const mine =
+      !!registrant &&
+      (owner.owner_user_id === registrant.id ||
+        (!!owner.owner_email &&
+          !!registrant.email &&
+          String(owner.owner_email).toLowerCase() === registrant.email.toLowerCase()));
+
+    if (!mine) {
+      throw new AppError(
+        ErrorCodes.AUTH_INSUFFICIENT_PERMISSIONS,
+        { agentId, claimed: !!owner.owner_user_id || !!owner.owner_email },
+        owner.owner_user_id || owner.owner_email
+          ? `An agent named "${agentId}" already exists and belongs to another account. Choose a different agentId.`
+          : `An agent named "${agentId}" already exists but has no owner on record. Contact Monocle to have it assigned — it cannot be claimed by registering it again.`
+      );
+    }
+  }
+
   let result;
   try {
     result = await query(
@@ -173,14 +225,9 @@ router.post("/register", gateSensitiveActionByEmail, apiKeyAuth, asyncHandler(as
       // the referential one. Both are written together so the link survives an
       // email change (the id) and stays legible in the database (the address).
       //
-      // Ownership fills in on conflict ONLY when it is currently null. That
-      // matters twice: an agent registered before ownership existed becomes
-      // yours by registering it again from the dashboard, and an agent that
-      // already has an owner cannot be taken over by someone re-registering its
-      // id — the reasoning that keeps public_key out of this update set.
-      //
-      // Null for pure SDK/API-key callers with no session: an owner is recorded
-      // only when we actually know who it is.
+      // By the time we get here the caller has been shown to own this id, or it
+      // is new. Ownership is still written with coalesce so an existing owner is
+      // never overwritten — belt and braces behind the check above.
       `insert into agents (id, name, public_key, default_rate_per_1k_tokens, categories, balance_lamports, pending_lamports, owner_user_id, owner_email)
        values ($1, $2, $3, $4, $5, 0, 0, $6, $7)
        on conflict (id) do update set
@@ -195,8 +242,8 @@ router.post("/register", gateSensitiveActionByEmail, apiKeyAuth, asyncHandler(as
         publicKey || null,
         rate,
         categoriesJson,
-        req.user?.id ?? null,
-        req.user?.email ?? null,
+        registrant?.id ?? null,
+        registrant?.email ?? null,
       ]
     );
 

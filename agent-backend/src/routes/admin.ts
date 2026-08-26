@@ -379,4 +379,74 @@ router.put(
   })
 );
 
+/**
+ * PUT /v1/admin/agents/:agentId/owner
+ *   { email }   — or { email: null } to clear
+ *
+ * Assign an agent to an account.
+ *
+ * This exists because registration stopped handing agents out. It used to fill
+ * ownership in whenever it was empty, which meant anyone who knew the id of an
+ * unowned agent could register it and become its owner. Closing that leaves
+ * genuinely unowned agents — ones created before ownership existed, or by an
+ * API key that named no account — with no way back, and "no way back" is how
+ * support tickets become database surgery.
+ *
+ * Operator-gated at owner level, and loud in the log, because handing somebody
+ * an agent hands them its payout wallet.
+ */
+router.put(
+  "/agents/:agentId/owner",
+  requireAdmin("owner"),
+  asyncHandler(async (req, res) => {
+    const { agentId } = req.params;
+    const { email } = req.body ?? {};
+
+    if (email !== null && !isValidEmail(email)) {
+      throw new AppError(
+        ErrorCodes.VALIDATION_INVALID_FORMAT,
+        { field: "email" },
+        "Provide the email of the owning account, or null to clear ownership."
+      );
+    }
+
+    const agent = await query(`select id, owner_email from agents where id = $1`, [agentId]);
+    if (agent.rows.length === 0) throw AppError.agentNotFound(agentId);
+
+    let userId: string | null = null;
+    let ownerEmail: string | null = null;
+    if (email !== null) {
+      const user = await query(`select id, email from users where lower(email) = lower($1)`, [
+        normalizeEmail(email),
+      ]);
+      if (user.rows.length === 0) {
+        throw new AppError(
+          ErrorCodes.AGENT_NOT_FOUND,
+          { email: normalizeEmail(email) },
+          "No account with that email. They need to sign up first."
+        );
+      }
+      userId = user.rows[0].id;
+      ownerEmail = user.rows[0].email;
+    }
+
+    await query(`update agents set owner_user_id = $2, owner_email = $3 where id = $1`, [
+      agentId,
+      userId,
+      ownerEmail,
+    ]);
+
+    console.warn(
+      `[admin] ${req.user?.email ?? "unknown"} set owner of agent ${agentId}: ` +
+        `${agent.rows[0].owner_email ?? "none"} -> ${ownerEmail ?? "none"}`
+    );
+
+    sendSuccess(res, {
+      agentId,
+      previousOwnerEmail: agent.rows[0].owner_email ?? null,
+      ownerEmail,
+    });
+  })
+);
+
 export default router;
