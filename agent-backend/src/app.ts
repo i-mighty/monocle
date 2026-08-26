@@ -97,6 +97,15 @@ app.use(slowDown(50, 200));
 // =============================================================================
 const v1 = Router();
 
+// Declare cacheability before ANY router, including auth.
+//
+// This sat below v1.use("/auth") at first, so every auth response — /me among
+// them, which returns the signed-in user — went out with no Cache-Control at
+// all and was left to whatever heuristic a CDN or browser applied. Caching is a
+// property of the response, so it has to be decided before anything can answer.
+// See middleware/cacheControl.
+v1.use(cacheControl);
+
 // Auth endpoints are mounted BEFORE the API-key rate limiter and x402 guard:
 // signing in must not require already-being-signed-in. The auth router has
 // its own IP-based limiter sized for SIWS traffic.
@@ -104,10 +113,6 @@ v1.use("/auth", auth);
 
 // Apply per-key rate limiting to authenticated routes
 v1.use(rateLimit());
-
-// Declare cacheability before any router runs, so a route added later inherits
-// no-store rather than a CDN's heuristic guess. See middleware/cacheControl.
-v1.use(cacheControl);
 
 // x402 payment protection (returns 402 for configured routes if no payment header)
 v1.use(x402ProtectMiddleware);
