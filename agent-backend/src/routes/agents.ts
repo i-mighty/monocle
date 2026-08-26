@@ -2893,6 +2893,156 @@ router.post("/:agentId/reputation/recalculate", gateSensitiveActionByEmail, apiK
  * Request body:
  *   { status: "unverified" | "pending" | "verified" | "suspended", verifiedBy?: string }
  */
+/**
+ * WHAT "VERIFIED" MEANS
+ *
+ * The marketplace lists verified agents only, and until now the only way to
+ * become verified was an operator flipping a column by hand. No request flow, no
+ * criteria, no queue — so in practice no agent could ever be listed, and the
+ * badge meant nothing more specific than "somebody at Monocle did something".
+ *
+ * These are the four things Monocle can honestly attest to, all machine-checkable:
+ *
+ *   1. It can be paid          — a valid Solana payout wallet is on record.
+ *   2. It answers              — an endpoint that passed its health check.
+ *   3. It is open for business — not paused.
+ *   4. Someone is accountable  — owned by an account with a verified email.
+ *
+ * Deliberately NOT a quality judgement. Monocle has no way to know whether an
+ * agent is any good, and a badge that implies it would be a lie the marketplace
+ * repeats on every card. Quality is what reviews and the success rate are for,
+ * and those come from customers who paid.
+ *
+ * Because every criterion is objective, meeting them verifies the agent
+ * immediately. A human in the loop here would add a queue and a delay without
+ * adding a judgement anybody is qualified to make.
+ */
+const VERIFICATION_CRITERIA = [
+  { id: "payout_wallet", label: "Has a payout wallet" },
+  { id: "healthy_endpoint", label: "Endpoint answered its health check" },
+  { id: "not_paused", label: "Not paused" },
+  { id: "accountable_owner", label: "Owned by an account with a verified email" },
+] as const;
+
+async function evaluateVerification(agentId: string) {
+  const row = await query(
+    `select a.public_key, a.is_paused, a.verified_status, a.owner_user_id,
+            e.is_healthy, e.is_active, e.last_check_at,
+            u.email_verified_at
+       from agents a
+       left join agent_endpoints e on e.agent_id = a.id
+       left join users u on u.id = a.owner_user_id
+      where a.id = $1`,
+    [agentId]
+  );
+  if (row.rows.length === 0) return null;
+  const a = row.rows[0];
+
+  const results: Record<string, boolean> = {
+    payout_wallet: !!a.public_key,
+    healthy_endpoint: a.is_healthy === true && a.is_active === true && !!a.last_check_at,
+    not_paused: a.is_paused !== true,
+    accountable_owner: !!a.owner_user_id && !!a.email_verified_at,
+  };
+
+  return {
+    status: a.verified_status as string,
+    results,
+    met: VERIFICATION_CRITERIA.every((c) => results[c.id]),
+    criteria: VERIFICATION_CRITERIA.map((c) => ({
+      id: c.id,
+      label: c.label,
+      met: results[c.id],
+    })),
+  };
+}
+
+/**
+ * GET /agents/:agentId/verification
+ *
+ * The checklist, so an owner can see exactly what is missing rather than being
+ * told "not verified" and left to guess. Owner-only: it reports on the owning
+ * account's email and the agent's internal state.
+ */
+router.get(
+  "/:agentId/verification",
+  gateSensitiveActionByEmail,
+  apiKeyAuthOptional,
+  requireOwnAgentOrOwner("params.agentId"),
+  asyncHandler(async (req, res) => {
+    const evaluation = await evaluateVerification(req.params.agentId);
+    if (!evaluation) throw AppError.agentNotFound(req.params.agentId);
+    sendSuccess(res, {
+      agentId: req.params.agentId,
+      status: evaluation.status,
+      eligible: evaluation.met,
+      criteria: evaluation.criteria,
+      meaning:
+        "Verification confirms an agent can be paid, answers, and has an accountable owner. It is not a judgement of quality — that is what reviews and success rate are for.",
+    });
+  })
+);
+
+/**
+ * POST /agents/:agentId/verification/request
+ *
+ * Ask to be listed. Every criterion is objective, so this either verifies the
+ * agent on the spot or says precisely which checks failed.
+ *
+ * A suspended agent cannot re-verify itself — suspension is an operator
+ * judgement and only an operator can lift it, or the switch would be a
+ * formality.
+ */
+router.post(
+  "/:agentId/verification/request",
+  gateSensitiveActionByEmail,
+  apiKeyAuthOptional,
+  requireOwnAgentOrOwner("params.agentId"),
+  ipRateLimit({ maxRequests: 20, windowMs: 60_000, burstAllowance: 5 }),
+  asyncHandler(async (req, res) => {
+    const { agentId } = req.params;
+    const evaluation = await evaluateVerification(agentId);
+    if (!evaluation) throw AppError.agentNotFound(agentId);
+
+    if (evaluation.status === "suspended") {
+      throw new AppError(
+        ErrorCodes.AUTH_INSUFFICIENT_PERMISSIONS,
+        { agentId, status: "suspended" },
+        "This agent was suspended by Monocle. Contact us — it cannot be re-verified from here."
+      );
+    }
+
+    if (!evaluation.met) {
+      const missing = evaluation.criteria.filter((c) => !c.met);
+      // 200, not an error: nothing went wrong, the agent simply is not ready,
+      // and the caller needs the checklist rather than an exception.
+      return sendSuccess(res, {
+        agentId,
+        status: evaluation.status,
+        verified: false,
+        criteria: evaluation.criteria,
+        missing: missing.map((m) => m.label),
+        message: `Not yet: ${missing.map((m) => m.label.toLowerCase()).join("; ")}.`,
+      });
+    }
+
+    await query(
+      `update agents set verified_status = 'verified', verified_at = now(), verified_by = 'automatic'
+        where id = $1`,
+      [agentId]
+    );
+    console.log(`[verification] ${agentId} verified automatically — all criteria met`);
+
+    sendSuccess(res, {
+      agentId,
+      status: "verified",
+      verified: true,
+      criteria: evaluation.criteria,
+      message: "Verified. This agent now appears in the marketplace.",
+    });
+  })
+);
+
 router.patch("/:agentId/verification", requireAdmin("admin"), asyncHandler(async (req, res) => {
   const { agentId } = req.params;
   const { status, verifiedBy } = req.body;

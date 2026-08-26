@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { ReactNode, useEffect, useState } from "react";
 import { getMe } from "../lib/auth-api";
+import VerifyEmailGate from "./VerifyEmailGate";
 
 interface LayoutProps {
   children: ReactNode;
@@ -28,6 +29,17 @@ const ADMIN_NAV_LINKS = [
   { href: "/admin", label: "Admin" },
 ];
 
+/**
+ * Routes anyone may read without an account — and therefore without a verified
+ * one. Kept in step with middleware.ts, which gates the same set on the edge.
+ */
+function isPublicRoute(pathname: string): boolean {
+  if (pathname === "/" || pathname === "/login") return true;
+  if (pathname === "/marketplace" || pathname.startsWith("/marketplace/")) return true;
+  if (/^\/agents?\/\[[^\]]+\]$/.test(pathname)) return true; // /agent/[id], /agents/[slug]
+  return false;
+}
+
 export default function Layout({ children, title }: LayoutProps) {
   const router = useRouter();
 
@@ -37,6 +49,9 @@ export default function Layout({ children, title }: LayoutProps) {
   // the page around it.
   const [email, setEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  // null = not resolved yet. Distinguishing "unknown" from "unverified" keeps a
+  // verified user from seeing the gate flash before /me answers.
+  const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +60,7 @@ export default function Layout({ children, title }: LayoutProps) {
         if (cancelled) return;
         setEmail(u?.email ?? null);
         setIsAdmin(u?.isAdmin === true);
+        setEmailVerified(u ? u.emailVerified === true : null);
       })
       .catch(() => {
         /* signed out, or /me unreachable — the nav simply omits the account link */
@@ -114,7 +130,20 @@ export default function Layout({ children, title }: LayoutProps) {
       )}
 
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8">{children}</main>
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        {/* An unverified account is stopped here rather than at the door.
+            Middleware can only see that a cookie exists — it cannot validate it,
+            let alone read whether the email behind it is verified — so without
+            this an unverified user reached a page that looked fully functional
+            and had every action refused. Public pages are exempt: browsing the
+            marketplace never needed an account, so it must not need a verified
+            one either. */}
+        {emailVerified === false && !isPublicRoute(router.pathname) ? (
+          <VerifyEmailGate email={email} />
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }

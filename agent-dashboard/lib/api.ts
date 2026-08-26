@@ -632,3 +632,24 @@ export const withdrawToWallet = (agentId: string, amountLamports: number, toAddr
     method: "POST",
     body: JSON.stringify({ agentId, amountLamports, toAddress })
   });
+
+// ==================== VERIFICATION ====================
+
+export interface VerificationCriterion {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+/**
+ * The checklist behind the marketplace badge. Verification is automatic once
+ * every criterion is objectively met — there is no queue and no reviewer,
+ * because none of these need a judgement.
+ */
+export const getVerification = (agentId: string) =>
+  sensitiveFetch(`/v1/agents/${encodeURIComponent(agentId)}/verification`, { method: "GET" });
+
+export const requestVerification = (agentId: string) =>
+  sensitiveFetch(`/v1/agents/${encodeURIComponent(agentId)}/verification/request`, {
+    method: "POST",
+  });

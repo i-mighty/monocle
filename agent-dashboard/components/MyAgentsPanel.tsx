@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getMyAgents, MyAgent } from "../lib/api";
+import { getMyAgents, MyAgent, getVerification, requestVerification, VerificationCriterion } from "../lib/api";
 
 /**
  * The agents this account created — and the only place they can be edited.
@@ -50,7 +50,7 @@ function status(a: MyAgent): { label: string; tone: string; why: string | null }
     return {
       label: "Not listed",
       tone: "text-amber-400",
-      why: "The marketplace lists verified agents only. Everything else about this agent works — it can still be quoted and paid by id.",
+      why: "The marketplace lists verified agents only. Everything else works — it can still be quoted and paid by id.",
     };
   }
   return { label: "Listed and payable", tone: "text-emerald-400", why: null };
@@ -131,6 +131,8 @@ export default function MyAgentsPanel() {
               </div>
             </div>
 
+            <VerificationRow agentId={a.agentId} />
+
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`/agents/${encodeURIComponent(a.agentId)}/edit`}
@@ -148,6 +150,104 @@ export default function MyAgentsPanel() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Getting listed.
+ *
+ * The marketplace shows verified agents only, and there was no way to become
+ * verified except an operator editing the database — so in practice nothing new
+ * could ever appear. Every criterion is objective, so this is a button rather
+ * than an application: press it, and either the agent is verified or it says
+ * exactly which check failed.
+ */
+function VerificationRow({ agentId }: { agentId: string }) {
+  const [state, setState] = useState<{
+    status: string;
+    eligible: boolean;
+    criteria: VerificationCriterion[];
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    getVerification(agentId)
+      .then((r) => setState({ status: r.status, eligible: r.eligible, criteria: r.criteria }))
+      .catch(() => setState(null));
+  }, [agentId]);
+
+  if (!state) return null;
+
+  if (state.status === "verified") {
+    return (
+      <p className="text-emerald-400/90 text-xs mb-4">
+        Verified — listed in the marketplace.
+      </p>
+    );
+  }
+
+  if (state.status === "suspended") {
+    return (
+      <p className="text-red-400/90 text-xs mb-4">
+        Suspended by Monocle. This cannot be lifted from here.
+      </p>
+    );
+  }
+
+  async function submit() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await requestVerification(agentId);
+      setMessage(r.message);
+      setState({ status: r.status, eligible: !!r.verified, criteria: r.criteria });
+      if (!r.verified) setOpen(true);
+    } catch (e: any) {
+      setMessage(e?.message ?? "Couldn't request verification.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mb-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        <button
+          onClick={submit}
+          disabled={busy}
+          className="px-3 py-1.5 bg-zinc-800 text-white rounded-lg text-xs font-semibold hover:bg-zinc-700 disabled:opacity-50 transition-colors"
+        >
+          {busy ? "Checking…" : "Get verified"}
+        </button>
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="text-zinc-500 hover:text-zinc-300 text-xs"
+        >
+          {open ? "Hide requirements" : "What's required?"}
+        </button>
+      </div>
+
+      {open && (
+        <ul className="mt-3 space-y-1">
+          {state.criteria.map((cr) => (
+            <li key={cr.id} className="text-xs flex items-center gap-2">
+              <span className={cr.met ? "text-emerald-400" : "text-zinc-600"}>
+                {cr.met ? "✓" : "○"}
+              </span>
+              <span className={cr.met ? "text-zinc-400" : "text-zinc-500"}>{cr.label}</span>
+            </li>
+          ))}
+          <li className="text-zinc-600 text-[11px] pt-1">
+            Verification confirms an agent can be paid, answers, and has an accountable owner. It
+            is not a rating — that comes from customers who paid.
+          </li>
+        </ul>
+      )}
+
+      {message && <p className="text-zinc-400 text-xs mt-2">{message}</p>}
     </div>
   );
 }
