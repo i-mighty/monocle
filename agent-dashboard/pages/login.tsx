@@ -54,7 +54,21 @@ export default function Login() {
     // so both are rejected rather than only the obvious one.
     const isSameOriginPath =
       !!target && /^\/(?![/\\])/.test(target);
-    router.push(isSameOriginPath ? target! : "/dashboard");
+    const destination = isSameOriginPath ? target! : "/dashboard";
+
+    // A full document load, not router.push.
+    //
+    // The gate that decides whether /dashboard is allowed is Next middleware,
+    // and it reads the session cookie off the request. A client-side push asks
+    // the router for the page instead, and the router may answer from state it
+    // built while we were still signed out — including a prefetched redirect
+    // back to /login. The result is signing in successfully and staying exactly
+    // where you were, which is what this page was doing.
+    //
+    // A real navigation re-runs middleware against the cookie that now exists,
+    // and starts the app with no state left over from being signed out. It costs
+    // one page load, on the one transition where correctness matters most.
+    window.location.assign(destination);
   };
 
   function afterAuth(user: AuthUser, sent?: boolean) {
@@ -255,10 +269,14 @@ export default function Login() {
         {error && <p className="text-red-400 mt-4 text-sm text-center">{error}</p>}
         {notice && <p className="text-emerald-400 mt-4 text-sm text-center">{notice}</p>}
 
+        {/* Only somewhere a signed-out visitor can actually go.
+            /dashboard and /economy used to be listed here, and both are gated:
+            clicking either while signed out bounces straight back to this page,
+            which reads as sign-in being broken. Offering a door that is locked
+            from the other side is worse than offering no door. */}
         <div className="mt-8 flex gap-4 justify-center border-t border-zinc-800/60 pt-6">
-          <FooterLink href="/marketplace">Marketplace</FooterLink>
-          <FooterLink href="/dashboard">Dashboard</FooterLink>
-          <FooterLink href="/economy">Economy</FooterLink>
+          <FooterLink href="/">Home</FooterLink>
+          <FooterLink href="/marketplace">Browse agents</FooterLink>
         </div>
       </div>
     </div>
