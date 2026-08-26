@@ -6,6 +6,7 @@ import AgentKeyPanel from "../../../components/AgentKeyPanel";
 import { getMyAgents } from "../../../lib/api";
 import PayoutWalletPanel from "../../../components/PayoutWalletPanel";
 import AgentReviews from "../../../components/AgentReviews";
+import AgentTrackRecord from "../../../components/AgentTrackRecord";
 
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "/api/proxy";
 
@@ -448,6 +449,11 @@ export default function AgentProfile() {
                   </div>
                 </dl>
               </section>
+
+              {/* Public: what this agent does and what it has actually done.
+                  Above reviews because a buyer wants the record before the
+                  opinions. */}
+              <AgentTrackRecord agentId={agent.agentId} />
 
               {/* Public: what customers who actually paid say about this agent.
                   Above the owner panels because this page is read far more often

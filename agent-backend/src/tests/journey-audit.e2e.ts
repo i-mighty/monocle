@@ -106,25 +106,27 @@ async function main() {
   );
   record("a code was stored", codeRow.rows.length > 0 ? "OK" : "BROKEN");
 
-  // The code is hashed, so brute-force the 6 digits the way the server would
-  // check them. Cheap, and it avoids weakening the schema for a test.
-  const { createHash } = await import("crypto");
-  let code = "";
+  // Recover the code the only way that still works: recompute the HMAC with the
+  // server's key, which this test has because it runs with the server's env.
+  //
+  // It used to brute-force all 1,000,000 six-digit candidates against a bare
+  // SHA-256 and find the answer in under a second. That worked, which was the
+  // problem — anyone with a database dump could do the same to every live code.
+  // Codes are now keyed (see hashCode in authService), so offline recovery is
+  // gone and this needs the secret rather than patience.
+  const { createHmac } = await import("crypto");
   const stored = codeRow.rows[0]?.code_hash;
+  const key = createHmac("sha256", process.env.JWT_SECRET ?? "").update("monocle:email-code:v1").digest();
+  let code = "";
   for (let i = 0; i < 1_000_000 && !code; i++) {
     const candidate = String(i).padStart(6, "0");
-    if (createHash("sha256").update(candidate).digest("hex") === stored) code = candidate;
+    if (createHmac("sha256", key).update(candidate).digest("hex") === stored) code = candidate;
   }
-  if (!code) {
-    // Hashing may be salted; fall back to reading it if the column exists.
-    const plain = await query(
-      `select code from email_verifications where user_id = (select id from users where email = $1)
-        order by created_at desc limit 1`,
-      [EMAIL]
-    ).catch(() => ({ rows: [] as any[] }));
-    code = plain.rows[0]?.code ?? "";
-  }
-  record("code recoverable for the test", !!code, code ? `code ${code}` : "could not recover");
+  record(
+    "code recoverable with the server key (and only with it)",
+    !!code,
+    code ? `code ${code}` : "could not recover — is JWT_SECRET set?"
+  );
 
   let verified = false;
   if (code) {

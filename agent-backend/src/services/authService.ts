@@ -10,7 +10,7 @@
  */
 
 import jwt from "jsonwebtoken";
-import { createHash, randomInt, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import { query } from "../db/client";
 import { hashPassword, verifyPassword } from "../utils/password";
 import { normalizeEmail } from "./emailService";
@@ -213,7 +213,46 @@ export async function verifyEmailLogin(email: string, password: string): Promise
 // EMAIL VERIFICATION CODES (light KYC)
 // ===========================================================================
 
+/**
+ * The key email codes are keyed under.
+ *
+ * Derived from JWT_SECRET rather than being its own variable, so this needs no
+ * new configuration to be correct in production — an unset secret would mean
+ * falling back to something guessable, which is the whole problem. Derived
+ * rather than used directly so a leak of one does not hand over the other: this
+ * key verifies codes, JWT_SECRET signs sessions, and they should not be the
+ * same bytes.
+ */
+function codeKey(): Buffer {
+  return createHmac("sha256", getJwtSecret()).update("monocle:email-code:v1").digest();
+}
+
+/**
+ * Key the code, do not merely hash it.
+ *
+ * A verification code is six digits — one million possibilities. An unsalted
+ * SHA-256 of that is not a one-way function in any useful sense: the whole
+ * keyspace hashes in well under a second, so anyone holding a database dump
+ * reads every live code. This was demonstrated rather than assumed — the
+ * end-to-end audit recovered a real code by brute force to complete a signup.
+ *
+ * An HMAC under a server-held key removes the offline attack entirely: without
+ * the key there is nothing to precompute, and the key is not in the database
+ * the dump came from.
+ */
 function hashCode(code: string): string {
+  return createHmac("sha256", codeKey()).update(code).digest("hex");
+}
+
+/**
+ * How codes were stored before the HMAC.
+ *
+ * Kept only so codes already in flight at deploy time still work — they expire
+ * within {VERIFICATION_TTL_MINUTES} minutes, after which this is dead weight and
+ * should be deleted. Comparison stays constant-time; a legacy match is still a
+ * genuine match, it is simply stored under the weaker scheme.
+ */
+function legacyHashCode(code: string): string {
   return createHash("sha256").update(code).digest("hex");
 }
 
@@ -351,9 +390,16 @@ async function consumeCode(
   if (new Date(row.expires_at).getTime() < Date.now()) return { ok: false, reason: "expired" };
   if (row.attempts >= MAX_VERIFICATION_ATTEMPTS) return { ok: false, reason: "too_many_attempts" };
 
-  const provided = Buffer.from(hashCode(code));
   const expected = Buffer.from(row.code_hash);
-  const matches = provided.length === expected.length && timingSafeEqual(provided, expected);
+  const equals = (candidate: string) => {
+    const provided = Buffer.from(candidate);
+    return provided.length === expected.length && timingSafeEqual(provided, expected);
+  };
+  // Both are evaluated regardless of the first result, so the time taken does
+  // not reveal which scheme a stored code uses.
+  const hmacMatch = equals(hashCode(code));
+  const legacyMatch = equals(legacyHashCode(code));
+  const matches = hmacMatch || legacyMatch;
 
   if (!matches) {
     await query(`update email_verifications set attempts = attempts + 1 where id = $1`, [row.id]);

@@ -107,6 +107,29 @@ const PUBLIC_WRITE_PATHS: RegExp[] = [
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
+ * Public reads that need no credential at all — discovery and protocol
+ * metadata. The platform key is NOT attached to these.
+ *
+ * Two reasons. Attaching platform authority to a request that does not need it
+ * is authority spent for nothing, and it is exactly how the agent-edit hole
+ * worked. And the backend marks these responses cacheable only when they arrive
+ * without credentials, because a response fetched with a session must never
+ * land in a shared cache — so injecting a key here would quietly disable edge
+ * caching on the most-read endpoints Monocle has.
+ */
+const PUBLIC_READ_PATHS: RegExp[] = [
+  /^(v1\/)?agents\/marketplace(\/.*)?$/,
+  /^(v1\/)?agents\/[^/]+\/public$/,
+  /^(v1\/)?agents\/[^/]+\/reviews$/,
+  /^(v1\/)?x402\/(info|pricing)$/,
+];
+
+function isPublicRead(path: string, method: string): boolean {
+  if (method.toUpperCase() !== "GET" && method.toUpperCase() !== "HEAD") return false;
+  return PUBLIC_READ_PATHS.some((re) => re.test(normalizePath(path)));
+}
+
+/**
  * Does this request need a signed-in user before we inject the platform key?
  *
  * DEFAULT-DENY, and that inversion is the point.
@@ -208,7 +231,7 @@ export default async function handler(
   // Grant platform authority only where it cannot be used to move money. On
   // money paths the caller's own credential (if any) is already forwarded above;
   // an anonymous caller arrives with none and the backend rejects it 401.
-  if (API_KEY && !movesMoney(path)) {
+  if (API_KEY && !movesMoney(path) && !isPublicRead(path, req.method ?? "GET")) {
     headers.set("x-api-key", API_KEY);
   }
 

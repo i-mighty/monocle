@@ -33,6 +33,7 @@ import { getArena } from "./arena/engine";
 import { requestIdMiddleware, errorHandler, notFoundHandler } from "./errors";
 import { getDemoStatus } from "./middleware/demoOnly";
 import { rateLimit, ipRateLimit, slowDown } from "./middleware/rateLimit";
+import { cacheControl } from "./middleware/cacheControl";
 import { enforceProductionRequirements, isProduction } from "./middleware/requireProduction";
 import {
   runVerificationJob,
@@ -103,6 +104,10 @@ v1.use("/auth", auth);
 
 // Apply per-key rate limiting to authenticated routes
 v1.use(rateLimit());
+
+// Declare cacheability before any router runs, so a route added later inherits
+// no-store rather than a CDN's heuristic guess. See middleware/cacheControl.
+v1.use(cacheControl);
 
 // x402 payment protection (returns 402 for configured routes if no payment header)
 v1.use(x402ProtectMiddleware);
