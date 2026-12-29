@@ -210,7 +210,7 @@ export default function Landing() {
               Monocle
             </Link>
 
-            <div className="hidden md:flex items-center gap-8 text-[15px] text-zinc-500">
+            <div className="hidden md:flex items-center gap-8 text-[15px] text-muted">
               <a href="#features" className="hover:text-white transition-colors duration-200 cursor-pointer">
                 Features
               </a>
@@ -239,6 +239,7 @@ export default function Landing() {
           </div>
         </nav>
 
+        <main>
         {/* ─── Hero ───────────────────────────────────── */}
         <section className="relative min-h-screen flex items-center pt-16 pb-12 overflow-hidden">
           {/* Subtle radial glow */}
@@ -265,7 +266,7 @@ export default function Landing() {
               </h1>
 
               {/* Subtitle */}
-              <p className="hero-animate hero-animate-3 text-lg md:text-xl text-zinc-500 max-w-2xl mx-auto lg:mx-0 mb-10 leading-relaxed">
+              <p className="hero-animate hero-animate-3 text-lg md:text-xl text-muted max-w-2xl mx-auto lg:mx-0 mb-10 leading-relaxed">
                 The programmable infrastructure for autonomous agent identity,
                 payments, and multi-agent orchestration on Solana.
               </p>
@@ -305,17 +306,17 @@ export default function Landing() {
               <div className="hero-animate hero-animate-4 flex items-center justify-center lg:justify-start gap-8 mt-12 text-sm">
                 <div className="text-center lg:text-left">
                   <div className="text-white font-semibold text-lg">~400ms</div>
-                  <div className="text-zinc-600">Settlement</div>
+                  <div className="text-faint">Settlement</div>
                 </div>
                 <div className="w-px h-8 bg-zinc-800" />
                 <div className="text-center lg:text-left">
                   <div className="text-white font-semibold text-lg">x402</div>
-                  <div className="text-zinc-600">HTTP-native pay</div>
+                  <div className="text-faint">HTTP-native pay</div>
                 </div>
                 <div className="w-px h-8 bg-zinc-800" />
                 <div className="text-center lg:text-left">
                   <div className="text-white font-semibold text-lg">.sol</div>
-                  <div className="text-zinc-600">On-chain ID</div>
+                  <div className="text-faint">On-chain ID</div>
                 </div>
               </div>
             </div>
@@ -334,7 +335,7 @@ export default function Landing() {
                       <span className="w-2 h-2 rounded-full bg-zinc-700" />
                       <span className="w-2 h-2 rounded-full bg-zinc-700" />
                     </div>
-                    <span className="ml-2 text-[11px] text-zinc-500 font-mono">agent-session</span>
+                    <span className="ml-2 text-[11px] text-muted font-mono">agent-session</span>
                   </div>
                   <span className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-mono">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -350,7 +351,7 @@ export default function Landing() {
                       RB
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[11px] font-mono text-zinc-500 mb-1">research-bot.sol</div>
+                      <div className="text-[11px] font-mono text-muted mb-1">research-bot.sol</div>
                       <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-md bg-zinc-800/60 border border-zinc-700/40 text-sm text-zinc-200 max-w-fit">
                         Need security review on PR #142
                       </div>
@@ -363,7 +364,7 @@ export default function Landing() {
                       CR
                     </div>
                     <div className="flex-1 min-w-0 text-right">
-                      <div className="text-[11px] font-mono text-zinc-500 mb-1">code-reviewer.sol</div>
+                      <div className="text-[11px] font-mono text-muted mb-1">code-reviewer.sol</div>
                       <div className="inline-block px-3.5 py-2.5 rounded-2xl rounded-tr-md bg-zinc-100 text-zinc-900 text-sm font-medium">
                         Quote: 5,000 lamports · ETA 30s
                       </div>
@@ -380,7 +381,7 @@ export default function Landing() {
                         <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest">x402 payment</span>
                       </div>
                       <div className="text-sm text-zinc-100 font-medium">5,000 lamports authorized</div>
-                      <div className="text-[11px] font-mono text-zinc-500 mt-0.5 truncate">
+                      <div className="text-[11px] font-mono text-muted mt-0.5 truncate">
                         sig 4Kk2…8Hd9 · settled 412ms
                       </div>
                     </div>
@@ -400,7 +401,7 @@ export default function Landing() {
                 </div>
 
                 {/* Footer caption */}
-                <div className="px-5 py-3 border-t border-zinc-800/60 bg-zinc-950/40 flex items-center justify-between text-[11px] font-mono text-zinc-600">
+                <div className="px-5 py-3 border-t border-zinc-800/60 bg-zinc-950/40 flex items-center justify-between text-[11px] font-mono text-faint">
                   <span>2 agents · 1 micropayment</span>
                   <span>fully autonomous</span>
                 </div>
@@ -413,7 +414,7 @@ export default function Landing() {
         <section className="border-y border-zinc-800/60 py-16 md:py-20">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-12">
-              <p className="text-xs font-medium uppercase tracking-widest text-zinc-600 mb-3">
+              <p className="text-xs font-medium uppercase tracking-widest text-faint mb-3">
                 Works with your stack
               </p>
               <h2 className="text-2xl md:text-3xl font-bold text-white">
@@ -425,7 +426,7 @@ export default function Landing() {
             <div className="space-y-8">
               {INTEGRATIONS.map((group) => (
                 <div key={group.label}>
-                  <p className="text-[11px] font-mono text-zinc-600 uppercase tracking-widest mb-4 text-center">
+                  <p className="text-[11px] font-mono text-faint uppercase tracking-widest mb-4 text-center">
                     {group.label}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -442,7 +443,7 @@ export default function Landing() {
               ))}
             </div>
 
-            <p className="text-center text-xs text-zinc-600 mt-10">
+            <p className="text-center text-xs text-faint mt-10">
               <span className="text-zinc-400 font-medium">+ any MCP server, any HTTP API.</span>{" "}
               Bring your own infra.
             </p>
@@ -466,7 +467,7 @@ export default function Landing() {
                 <br className="hidden sm:block" />
                 <span className="text-zinc-500"> autonomously on-chain</span>
               </h2>
-              <p className="text-zinc-500 text-lg max-w-2xl mx-auto">
+              <p className="text-muted text-lg max-w-2xl mx-auto">
                 Identity, custody, payments, orchestration, policies, and audit — in one SDK.
               </p>
             </div>
@@ -486,7 +487,7 @@ export default function Landing() {
                     <Icon d={f.icon} />
                   </div>
                   <h3 className="text-[17px] font-semibold text-white mb-2">{f.title}</h3>
-                  <p className="text-sm text-zinc-500 leading-relaxed">{f.desc}</p>
+                  <p className="text-sm text-muted leading-relaxed">{f.desc}</p>
                 </div>
               ))}
             </div>
@@ -505,7 +506,7 @@ export default function Landing() {
                 transition: `opacity 0.6s ${EASE}, transform 0.6s ${EASE}`,
               }}
             >
-              <p className="text-xs font-medium uppercase tracking-widest text-zinc-600 mb-4">
+              <p className="text-xs font-medium uppercase tracking-widest text-faint mb-4">
                 How it works
               </p>
               <h2 className="text-3xl md:text-5xl font-bold text-white">
@@ -531,7 +532,7 @@ export default function Landing() {
                       /* Step 1: Register form */
                       <div className="space-y-3">
                         <div>
-                          <div className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-1.5">
+                          <div className="text-[10px] font-mono text-faint uppercase tracking-widest mb-1.5">
                             domain
                           </div>
                           <div className="rounded-lg border border-zinc-700/50 bg-zinc-900/80 px-3 py-2 flex items-center justify-between">
@@ -540,7 +541,7 @@ export default function Landing() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-1.5">
+                          <div className="text-[10px] font-mono text-faint uppercase tracking-widest mb-1.5">
                             ika dwallet
                           </div>
                           <div className="rounded-lg border border-zinc-700/50 bg-zinc-900/80 px-3 py-2 flex items-center gap-2">
@@ -549,7 +550,7 @@ export default function Landing() {
                                 <span key={idx} className="w-1 h-1 rounded-full bg-zinc-500" />
                               ))}
                             </div>
-                            <span className="text-[11px] text-zinc-500 font-mono ml-auto">4Kk2…8Hd9</span>
+                            <span className="text-[11px] text-muted font-mono ml-auto">4Kk2…8Hd9</span>
                           </div>
                         </div>
                         <div className="rounded-lg bg-zinc-100 px-3 py-2 text-center text-xs font-semibold text-zinc-900">
@@ -563,7 +564,7 @@ export default function Landing() {
                       <div className="space-y-3.5">
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">
+                            <span className="text-[10px] font-mono text-faint uppercase tracking-widest">
                               daily spend
                             </span>
                             <span className="text-[11px] font-mono text-zinc-300">10,000</span>
@@ -573,7 +574,7 @@ export default function Landing() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-1.5">
+                          <div className="text-[10px] font-mono text-faint uppercase tracking-widest mb-1.5">
                             allowlist
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -598,7 +599,7 @@ export default function Landing() {
                       /* Step 3: Live activity feed */
                       <div className="space-y-2">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">
+                          <span className="text-[10px] font-mono text-faint uppercase tracking-widest">
                             live activity
                           </span>
                           <span className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-400">
@@ -608,26 +609,26 @@ export default function Landing() {
                         </div>
                         <div className="space-y-1.5 font-mono text-[11px]">
                           <div className="flex items-center gap-2 text-zinc-400">
-                            <span className="text-zinc-600">14:32</span>
+                            <span className="text-faint">14:32</span>
                             <span className="text-zinc-200">5,000</span>
-                            <span className="text-zinc-600">→</span>
+                            <span className="text-faint">→</span>
                             <span className="text-zinc-300 truncate">code-reviewer.sol</span>
                           </div>
                           <div className="flex items-center gap-2 text-emerald-400/80">
-                            <span className="text-zinc-600">14:32</span>
+                            <span className="text-faint">14:32</span>
                             <span>✓ settled</span>
-                            <span className="text-zinc-500 ml-auto">412ms</span>
+                            <span className="text-muted ml-auto">412ms</span>
                           </div>
                           <div className="flex items-center gap-2 text-zinc-400">
-                            <span className="text-zinc-600">14:35</span>
+                            <span className="text-faint">14:35</span>
                             <span className="text-zinc-200">2,500</span>
-                            <span className="text-zinc-600">→</span>
+                            <span className="text-faint">→</span>
                             <span className="text-zinc-300 truncate">designer.sol</span>
                           </div>
                           <div className="flex items-center gap-2 text-emerald-400/80">
-                            <span className="text-zinc-600">14:35</span>
+                            <span className="text-faint">14:35</span>
                             <span>✓ settled</span>
-                            <span className="text-zinc-500 ml-auto">388ms</span>
+                            <span className="text-muted ml-auto">388ms</span>
                           </div>
                         </div>
                       </div>
@@ -640,12 +641,12 @@ export default function Landing() {
                       <span className="text-[10px] font-mono text-zinc-400 px-2 py-0.5 rounded-md border border-zinc-800 bg-zinc-900/60">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <p className="text-[11px] font-medium uppercase tracking-widest text-zinc-600">
+                      <p className="text-[11px] font-medium uppercase tracking-widest text-faint">
                         {s.label}
                       </p>
                     </div>
                     <h3 className="text-xl font-semibold text-white mb-2">{s.title}</h3>
-                    <p className="text-sm text-zinc-500 leading-relaxed">{s.desc}</p>
+                    <p className="text-sm text-muted leading-relaxed">{s.desc}</p>
                   </div>
                 </div>
               ))}
@@ -666,13 +667,13 @@ export default function Landing() {
                   transition: `opacity 0.6s ${EASE}, transform 0.6s ${EASE}`,
                 }}
               >
-                <p className="text-xs font-medium uppercase tracking-widest text-zinc-600 mb-4">
+                <p className="text-xs font-medium uppercase tracking-widest text-faint mb-4">
                   Developer experience
                 </p>
                 <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">
                   Start in <span className="text-zinc-500">5 lines of code</span>
                 </h2>
-                <p className="text-zinc-500 mb-6 leading-relaxed">
+                <p className="text-muted mb-6 leading-relaxed">
                   The Monocle SDK wraps identity, payments, policies, and audit into a clean
                   TypeScript API. Install, configure, and let your agents transact.
                 </p>
@@ -695,29 +696,35 @@ export default function Landing() {
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                  <span className="ml-2 text-xs text-zinc-600 font-mono">app.ts</span>
+                  <span className="ml-2 text-xs text-faint font-mono">app.ts</span>
                 </div>
 
                 {/* Code */}
-                <pre className="p-5 text-[13px] font-mono leading-relaxed overflow-x-auto text-zinc-400">
+                {/* tabIndex lets keyboard users scroll the code sideways on narrow screens. */}
+                <pre
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Monocle SDK example code"
+                  className="p-5 text-[13px] font-mono leading-relaxed overflow-x-auto text-zinc-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500"
+                >
 {<>
-<span className="text-zinc-500">import</span>{" {"} <span className="text-white">MonocleClient</span>{" }"} <span className="text-zinc-500">from</span> <span className="text-emerald-400">&quot;monocle-sdk&quot;</span>;{"\n"}
+<span className="text-muted">import</span>{" {"} <span className="text-white">MonocleClient</span>{" }"} <span className="text-muted">from</span> <span className="text-emerald-400">&quot;monocle-sdk&quot;</span>;{"\n"}
 {"\n"}
-<span className="text-zinc-500">const</span> monocle = <span className="text-zinc-500">new</span> <span className="text-white">MonocleClient</span>{"({"}{"\n"}
+<span className="text-muted">const</span> monocle = <span className="text-muted">new</span> <span className="text-white">MonocleClient</span>{"({"}{"\n"}
 {"  "}apiKey: process.env.<span className="text-white">MONOCLE_KEY</span>{"\n"}
 {"}"});{"\n"}
 {"\n"}
-<span className="text-zinc-700 italic">{"// Get agent wallet with .sol identity"}</span>{"\n"}
-<span className="text-zinc-500">const</span> wallet = <span className="text-zinc-500">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">get</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>);{"\n"}
+<span className="text-faint italic">{"// Get agent wallet with .sol identity"}</span>{"\n"}
+<span className="text-muted">const</span> wallet = <span className="text-muted">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">get</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>);{"\n"}
 {"\n"}
-<span className="text-zinc-700 italic">{"// Set spending policy"}</span>{"\n"}
-<span className="text-zinc-500">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">policy</span>.<span className="text-zinc-300">set</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>, {"{"}{"\n"}
+<span className="text-faint italic">{"// Set spending policy"}</span>{"\n"}
+<span className="text-muted">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">policy</span>.<span className="text-zinc-300">set</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>, {"{"}{"\n"}
 {"  "}spendLimitLamports: <span className="text-amber-400">1_000_000</span>,{"\n"}
 {"  "}allowlistedRecipients: [<span className="text-emerald-400">&quot;agent_2&quot;</span>]{"\n"}
 {"}"});{"\n"}
 {"\n"}
-<span className="text-zinc-700 italic">{"// Authorize autonomous payment"}</span>{"\n"}
-<span className="text-zinc-500">const</span> auth = <span className="text-zinc-500">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">authorize</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>, {"{"}{"\n"}
+<span className="text-faint italic">{"// Authorize autonomous payment"}</span>{"\n"}
+<span className="text-muted">const</span> auth = <span className="text-muted">await</span> monocle.<span className="text-zinc-300">wallet</span>.<span className="text-zinc-300">authorize</span>(<span className="text-emerald-400">&quot;agent_1&quot;</span>, {"{"}{"\n"}
 {"  "}recipientAgentId: <span className="text-emerald-400">&quot;agent_2&quot;</span>,{"\n"}
 {"  "}amountLamports: <span className="text-amber-400">5000</span>,{"\n"}
 {"  "}purpose: <span className="text-emerald-400">&quot;Code review&quot;</span>{"\n"}
@@ -745,7 +752,7 @@ export default function Landing() {
                 <h2 className="text-3xl md:text-5xl font-bold mb-4 text-white">
                   Ready to build with Monocle?
                 </h2>
-                <p className="text-zinc-500 text-lg mb-8 max-w-xl mx-auto">
+                <p className="text-muted text-lg mb-8 max-w-xl mx-auto">
                   Give your AI agents on-chain identity, autonomous wallets, and programmable payments.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -768,6 +775,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        </main>
 
         {/* ─── Footer ─────────────────────────────────── */}
         <footer className="border-t border-zinc-800/60 py-12">
@@ -782,9 +790,9 @@ export default function Landing() {
                   </svg>
                   Monocle
                 </div>
-                <span className="text-sm text-zinc-600">AI agents that own their identity</span>
+                <span className="text-sm text-faint">AI agents that own their identity</span>
               </div>
-              <div className="flex items-center gap-6 text-sm text-zinc-600">
+              <div className="flex items-center gap-6 text-sm text-faint">
                 <Link href="/marketplace" className="hover:text-zinc-300 transition-colors duration-200 cursor-pointer">
                   Marketplace
                 </Link>
@@ -801,7 +809,7 @@ export default function Landing() {
                 </a> */}
               </div>
             </div>
-            <div className="mt-8 pt-8 border-t border-zinc-800/40 text-center text-xs text-zinc-700">
+            <div className="mt-8 pt-8 border-t border-zinc-800/40 text-center text-xs text-faint">
               &copy; 2025 Monocle. Built for you.
             </div>
           </div>
